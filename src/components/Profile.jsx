@@ -1,17 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { updateFarmerProfile } from "../services/api";
+import { CropMark, cropTone, productDetails, productName } from "./WorkspaceHome";
 
-function Profile({ onDashboard, onLogout }) {
+const CATEGORY_LABELS = {
+  produce: "Produce",
+  livestock: "Livestock",
+  cotton: "Cotton",
+  commodities: "Commodities",
+  other: "Other",
+};
+
+function profileFromFarmer(farmer) {
+  return {
+    fullName: farmer?.fullName || "",
+    farmName: farmer?.farmName || "",
+    email: farmer?.email || "",
+    phone: farmer?.phone || "",
+  };
+}
+
+function Profile({ farmer, onFarmerUpdated, onDashboard, onLogout }) {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  const [profile, setProfile] = useState({
-    fullName: "Farmer Name",
-    farmName: "My Farm",
-    email: "farmer@example.com",
-    phone: "",
-  });
+  const [profile, setProfile] = useState(() => profileFromFarmer(farmer));
+  const [originalProfile, setOriginalProfile] = useState(() => profileFromFarmer(farmer));
 
-  const [originalProfile, setOriginalProfile] = useState(profile);
+  useEffect(() => {
+    if (editing) {
+      return;
+    }
+    const nextProfile = profileFromFarmer(farmer);
+    setProfile(nextProfile);
+    setOriginalProfile(nextProfile);
+  }, [farmer, editing]);
 
   const handleChange = (e) => {
     setProfile({
@@ -21,11 +45,34 @@ function Profile({ onDashboard, onLogout }) {
     setSaved(false);
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    setOriginalProfile(profile);
-    setEditing(false);
-    setSaved(true);
+    setSaving(true);
+    setError("");
+    setSaved(false);
+
+    try {
+      const updatedFarmer = await updateFarmerProfile({
+        fullName: profile.fullName.trim(),
+        farmName: profile.farmName.trim(),
+        email: profile.email.trim(),
+        phone: profile.phone.trim(),
+      });
+      const nextProfile = profileFromFarmer(updatedFarmer);
+      setProfile(nextProfile);
+      setOriginalProfile(nextProfile);
+      setEditing(false);
+      setSaved(true);
+      onFarmerUpdated(updatedFarmer);
+    } catch (err) {
+      if (err.status === 401) {
+        onLogout();
+        return;
+      }
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCancel = () => {
@@ -34,75 +81,56 @@ function Profile({ onDashboard, onLogout }) {
     setSaved(false);
   };
 
+  const category = CATEGORY_LABELS[farmer?.businessCategory] || "Account";
+  const products = Array.isArray(farmer?.products) ? farmer.products : [];
+
   return (
-    <div className="profile-page">
-      <aside className="profile-sidebar">
-        <div className="profile-brand">✳ first stop</div>
-
+    <div className="home-shell">
+      <aside className="home-rail">
+        <div className="home-brand">
+          <span className="home-mark" aria-hidden="true">✳</span>
+          <span>First Stop</span>
+        </div>
         <nav>
-          <button className="nav-item" onClick={onDashboard}>
-            ⌂ Dashboard
-          </button>
-
-          <button className="nav-item active">
-            ◉ My Profile
-          </button>
-
-          <div className="nav-item">▦ My Farms</div>
-          <div className="nav-item">♧ My Products</div>
-          <div className="nav-item">⇄ Shipments</div>
-          <div className="nav-item">⚙ Settings</div>
+          <button className="home-nav" type="button" onClick={onDashboard}>Home</button>
+          <button className="home-nav active" type="button">Profile</button>
+          <span className="home-nav quiet">Farms</span>
+          <span className="home-nav quiet">Shipments</span>
         </nav>
-
-        <button className="logout-button" onClick={onLogout}>
-          ↪ Logout
-        </button>
+        <div className="home-farm">
+          <strong>{profile.farmName || "Your farm"}</strong>
+          <span>{category}</span>
+        </div>
+        <button className="home-leave" type="button" onClick={onLogout}>Log out</button>
       </aside>
 
-      <main className="profile-main">
-        <header className="profile-header">
+      <main className="home-main">
+        <header className="home-hero desk-hero">
           <div>
-            <span className="profile-eyebrow">ACCOUNT SETTINGS</span>
-            <h1>My Profile</h1>
-            <p>Manage your personal and farm information.</p>
+            <p className="home-kicker">{category}</p>
+            <h1>{profile.fullName || "Your profile"}</h1>
+            <p className="home-lead">
+              {profile.farmName || "This farm"} keeps the name, contact, and crops saved on this account.
+            </p>
           </div>
-
-          <span className="account-badge">● Farmer Account</span>
         </header>
 
-        <section className="profile-card">
-          <div className="profile-card-heading">
-            <div className="large-avatar">
-              {profile.fullName.charAt(0).toUpperCase() || "F"}
-            </div>
-
-            <div>
-              <h2>{profile.fullName}</h2>
-              <p>{profile.farmName}</p>
-            </div>
-          </div>
-
-          <div className="profile-section-heading">
-            <div>
-              <h3>Personal Information</h3>
-              <p>Your account and contact details.</p>
-            </div>
-
+        <section className="desk-card">
+          <div className="desk-head">
+            <h2>Personal details</h2>
             {!editing && (
-              <button
-                className="edit-button"
-                onClick={() => setEditing(true)}
-              >
-                Edit Profile
+              <button className="desk-edit" type="button" onClick={() => setEditing(true)}>
+                Edit
               </button>
             )}
           </div>
 
           <form onSubmit={handleSave}>
-            <div className="profile-grid">
-              <div className="profile-field">
-                <label>Full Name</label>
+            <div className="desk-grid">
+              <div className="desk-field">
+                <label htmlFor="fullName">Full name</label>
                 <input
+                  id="fullName"
                   name="fullName"
                   value={profile.fullName}
                   onChange={handleChange}
@@ -110,10 +138,10 @@ function Profile({ onDashboard, onLogout }) {
                   required
                 />
               </div>
-
-              <div className="profile-field">
-                <label>Farm / Business Name</label>
+              <div className="desk-field">
+                <label htmlFor="farmName">Farm name</label>
                 <input
+                  id="farmName"
                   name="farmName"
                   value={profile.farmName}
                   onChange={handleChange}
@@ -121,10 +149,10 @@ function Profile({ onDashboard, onLogout }) {
                   required
                 />
               </div>
-
-              <div className="profile-field">
-                <label>Email Address</label>
+              <div className="desk-field">
+                <label htmlFor="email">Email</label>
                 <input
+                  id="email"
                   type="email"
                   name="email"
                   value={profile.email}
@@ -133,60 +161,78 @@ function Profile({ onDashboard, onLogout }) {
                   required
                 />
               </div>
-
-              <div className="profile-field">
-                <label>Phone Number</label>
+              <div className="desk-field">
+                <label htmlFor="phone">Phone</label>
                 <input
+                  id="phone"
                   type="tel"
                   name="phone"
                   value={profile.phone}
                   onChange={handleChange}
                   disabled={!editing}
-                  placeholder="Enter phone number"
+                  placeholder="Phone number"
                 />
               </div>
             </div>
 
             {editing && (
-              <div className="profile-actions">
-                <button
-                  type="button"
-                  className="cancel-button"
-                  onClick={handleCancel}
-                >
+              <div className="desk-actions">
+                <button className="desk-cancel" type="button" onClick={handleCancel}>
                   Cancel
                 </button>
-
-                <button type="submit" className="save-button">
-                  Save Changes
+                <button className="desk-save" type="submit" disabled={saving}>
+                  {saving ? "Saving..." : "Save"}
                 </button>
               </div>
             )}
           </form>
 
-          {saved && (
-            <p className="success-message">
-              ✓ Profile changes saved in this preview.
-            </p>
+          {error && <p className="form-error">{error}</p>}
+          {saved && <p className="desk-note">Profile saved.</p>}
+        </section>
+
+        <section className="home-block">
+          <div className="home-section-head">
+            <h2>What you ship</h2>
+            <span>{products.length === 1 ? "1 crop" : `${products.length} crops`}</span>
+          </div>
+          {products.length === 0 ? (
+            <p className="home-empty">No crops are saved on this account yet.</p>
+          ) : (
+            <ul className="home-crops">
+              {products.map((product) => {
+                const name = productName(product);
+                const details = productDetails(product);
+                return (
+                  <li key={name} className={`crop-row crop-${cropTone(name.toLowerCase())}`}>
+                    <CropMark name={name} />
+                    <div>
+                      <strong>{name}</strong>
+                      <span>{details.detail}</span>
+                    </div>
+                    {details.price && <em>{details.price}</em>}
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 
-        <section className="profile-card account-card">
-          <h3>Account Information</h3>
-
-          <div className="account-row">
-            <span>Account type</span>
-            <strong>Farmer</strong>
-          </div>
-
-          <div className="account-row">
-            <span>Account status</span>
-            <strong className="status-active">Active (Preview)</strong>
-          </div>
-
-          <div className="account-row">
-            <span>Farm setup</span>
-            <strong>Not configured yet</strong>
+        <section className="desk-card">
+          <h2>Account</h2>
+          <div className="account-lines">
+            <div>
+              <span>Type</span>
+              <strong>Farmer</strong>
+            </div>
+            <div>
+              <span>Status</span>
+              <strong className="desk-note">Active</strong>
+            </div>
+            <div>
+              <span>Farm</span>
+              <strong>Not added yet</strong>
+            </div>
           </div>
         </section>
       </main>

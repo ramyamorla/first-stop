@@ -175,6 +175,10 @@ button {
   max-width: 430px;
 }
 
+.auth-form-wrapper.wide {
+  max-width: 560px;
+}
+
 .form-heading {
   margin-bottom: 30px;
 }
@@ -291,6 +295,21 @@ button {
   font-size: 11px;
 }
 
+.form-error,
+.form-success {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.form-error {
+  color: #9b3d32;
+}
+
+.form-success {
+  color: #347248;
+}
+
 /* Submit button */
 
 .submit-button {
@@ -310,6 +329,109 @@ button {
 
 .submit-button:hover {
   background: #19472e;
+}
+
+.submit-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.category-option {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid #e0e6df;
+  background: white;
+  color: #24372d;
+}
+
+.category-option strong,
+.category-option span {
+  display: block;
+}
+
+.category-option span {
+  margin-top: 4px;
+  color: #77847a;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.category-option.selected {
+  border-color: #285b3c;
+  background: #f3f7f1;
+}
+
+.product-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.product-row,
+.product-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.product-row {
+  padding: 12px 14px;
+  border: 1px solid #e0e6df;
+  border-radius: 8px;
+  background: white;
+}
+
+.product-row button,
+.product-add button {
+  background: none;
+  border: none;
+  color: #39764b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.product-add input {
+  flex: 1;
+}
+
+.term-row {
+  padding: 12px 14px;
+  border: 1px solid #e0e6df;
+  border-radius: 8px;
+  background: white;
+}
+
+.term-row strong {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.term-fields {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 0.9fr;
+  gap: 8px;
+}
+
+.term-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5d6d62;
+}
+
+.term-fields input {
+  width: 100%;
 }
 
 .submit-button span {
@@ -370,6 +492,10 @@ button {
 @media (max-width: 480px) {
   .form-heading h2 {
     font-size: 29px;
+  }
+
+  .term-fields {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -628,6 +754,23 @@ button.nav-item {
 
 .account-row span {
   color: #829087;
+}
+
+.profile-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.profile-products li {
+  background: #e5efe3;
+  color: #183f30;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-size: 13px;
 }
 
 .status-active {

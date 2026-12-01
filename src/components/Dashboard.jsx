@@ -1,4 +1,4 @@
-function Dashboard({ onProfile, onLogout }) {
+function Dashboard({ farmer, onProfile, onLogout }) {
   return (
     <div className="profile-page">
       <aside className="profile-sidebar">
@@ -27,7 +27,12 @@ function Dashboard({ onProfile, onLogout }) {
           <div>
             <span className="profile-eyebrow">FARMER DASHBOARD</span>
             <h1>Dashboard</h1>
-            <p>Your farm overview will be connected here next.</p>
+            <p>
+              Welcome back, {farmer.fullName}. {farmer.farmName} is connected.
+              <br />
+              {farmer.email}
+              {farmer.phone ? ` · ${farmer.phone}` : ""}
+            </p>
           </div>
           <span className="account-badge">● Farmer Account</span>
         </header>

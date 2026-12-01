@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { loginFarmer, registerFarmer } from "../services/api";
 
 function AuthPage({ onLoginSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [forgotPassword, setForgotPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const [form, setForm] = useState({
     fullName: "",
@@ -19,23 +23,88 @@ function AuthPage({ onLoginSuccess }) {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!isLogin && form.password !== form.confirmPassword) {
-      alert("Passwords do not match!");
+    if (isLogin) {
+      if (!isValidEmail(form.email)) {
+        setSuccess("");
+        setError("Enter a valid email address.");
+        return;
+      }
+
+      if (form.password.length < 12) {
+        setSuccess("");
+        setError("Password must contain at least 12 characters.");
+        return;
+      }
+
+      setError("");
+      setSuccess("");
+      setLoading(true);
+
+      try {
+        const farmer = await loginFarmer({
+          email: form.email.trim(),
+          password: form.password,
+        });
+
+        console.log("Farmer logged in:", farmer);
+        onLoginSuccess(farmer);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+
+      return;
+    }
+
+    if (!form.fullName.trim() || !form.farmName.trim() || !form.phone.trim()) {
+      setSuccess("");
+      setError("Please complete all required fields.");
+      return;
+    }
+
+    if (!isValidEmail(form.email)) {
+      setSuccess("");
+      setError("Enter a valid email address.");
+      return;
+    }
+
+    if (form.password !== form.confirmPassword) {
+      setSuccess("");
+      setError("Passwords do not match.");
       return;
     }
 
     if (form.password.length < 12) {
-      alert("Password must contain at least 12 characters.");
+      setSuccess("");
+      setError("Password must contain at least 12 characters.");
       return;
     }
 
-    if (isLogin) {
-      onLoginSuccess();
-    } else {
-      alert("Registration UI validated! Backend integration is pending.");
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    try {
+      const farmer = await registerFarmer({
+        fullName: form.fullName.trim(),
+        farmName: form.farmName.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        password: form.password,
+      });
+
+      console.log("Farmer registered successfully:", farmer);
+
+      setSuccess("Account created successfully! Please sign in.");
+      setIsLogin(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -181,14 +250,21 @@ function AuthPage({ onLoginSuccess }) {
           <div className="auth-tabs">
             <button
               className={isLogin ? "active" : ""}
-              onClick={() => setIsLogin(true)}
+              onClick={() => {
+                setIsLogin(true);
+                setError("");
+              }}
             >
               Sign In
             </button>
 
             <button
               className={!isLogin ? "active" : ""}
-              onClick={() => setIsLogin(false)}
+              onClick={() => {
+                setIsLogin(false);
+                setError("");
+                setSuccess("");
+              }}
             >
               Sign Up
             </button>
@@ -287,9 +363,22 @@ function AuthPage({ onLoginSuccess }) {
               </>
             )}
 
-            <button className="submit-button" type="submit">
-              {isLogin ? "Sign In" : "Create Account"}
-              <span>→</span>
+            {error && <p className="form-error">{error}</p>}
+            {success && <p className="form-success">{success}</p>}
+
+            <button
+              className="submit-button"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? (
+                isLogin ? "Signing in..." : "Creating account..."
+              ) : (
+                <>
+                  {isLogin ? "Sign In" : "Create Account"}
+                  <span>→</span>
+                </>
+              )}
             </button>
           </form>
 
@@ -298,7 +387,15 @@ function AuthPage({ onLoginSuccess }) {
               ? "New to First Stop? "
               : "Already have an account? "}
 
-            <button onClick={() => setIsLogin(!isLogin)}>
+            <button
+              onClick={() => {
+                setIsLogin(!isLogin);
+                setError("");
+                if (isLogin) {
+                  setSuccess("");
+                }
+              }}
+            >
               {isLogin ? "Create an account" : "Sign in"}
             </button>
           </div>
@@ -311,6 +408,10 @@ function AuthPage({ onLoginSuccess }) {
       </section>
     </main>
   );
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
 export default AuthPage;
